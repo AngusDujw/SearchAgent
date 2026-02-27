@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>投稿 vs 接收 对比</title>
+  <style>
+    :root {
+      --bg: #f6fafc;
+      --card: #fff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #d8e3ef;
+      --all: #0ea5e9;
+      --acc: #16a34a;
+      --hl: #f0f9ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: radial-gradient(circle at 0% 0%, #e8fff7 0%, transparent 30%), var(--bg);
+      font-family: "Avenir Next", "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif;
+    }
+    .wrap { max-width: 1280px; margin: 0 auto; padding: 20px; }
+    h1 { margin: 0 0 8px; font-size: 34px; letter-spacing: .5px; }
+    .sub { color: var(--muted); margin-bottom: 16px; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .k { color: var(--muted); font-size: 12px; }
+    .v { font-size: 28px; font-weight: 800; margin-top: 6px; }
+    .grid { margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+      min-height: 280px;
+    }
+    .panel h3 { margin: 0 0 10px; font-size: 16px; }
+    .legend { display: flex; gap: 12px; margin-bottom: 8px; color: var(--muted); font-size: 12px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+    .rows { display: flex; flex-direction: column; gap: 8px; }
+    .row-title { font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bar-wrap { position: relative; height: 10px; background: #edf4fb; border-radius: 10px; overflow: hidden; }
+    .bar-all { position: absolute; left: 0; top: 0; bottom: 0; background: var(--all); opacity: .55; }
+    .bar-acc { position: absolute; left: 0; top: 0; bottom: 0; background: var(--acc); opacity: .9; }
+    .counts { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .topic-grid {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+    }
+    .topic h4 { margin: 0 0 6px; font-size: 16px; }
+    .topic .kws { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+    .topic .nums { font-size: 13px; margin-bottom: 6px; }
+    .topic .block-title { font-size: 12px; font-weight: 700; margin-top: 8px; }
+    .topic .listbox {
+      max-height: 220px;
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 6px;
+      background: #fcfdff;
+    }
+    .topic ul { margin: 4px 0 0; padding-left: 16px; }
+    .topic li { margin: 2px 0; font-size: 12px; }
+    .topic a { color: #0b63b6; text-decoration: none; }
+    .topic a:hover { text-decoration: underline; }
+    .tables {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .paper-panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+      min-height: 460px;
+    }
+    .tabs { display: flex; gap: 8px; margin-bottom: 8px; }
+    button.tab {
+      border: 1px solid var(--line);
+      background: #f8fbff;
+      border-radius: 9px;
+      padding: 6px 10px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+    button.tab.active { background: var(--hl); border-color: #97cbff; color: #0b63b6; }
+    input[type=search] {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 11px;
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+    .list { max-height: 640px; overflow: auto; display: grid; gap: 8px; }
+    .paper {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px;
+      background: #fcfdff;
+    }
+    .paper a { color: #0b63b6; font-weight: 700; text-decoration: none; }
+    .paper a:hover { text-decoration: underline; }
+    .meta { color: var(--muted); font-size: 12px; margin-top: 3px; }
+    .abs { margin-top: 6px; color: #334155; font-size: 13px; line-height: 1.45; }
+    .empty { color: var(--muted); padding: 20px; text-align: center; }
+    @media (max-width: 1050px) {
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .grid { grid-template-columns: 1fr; }
+      .topic-grid { grid-template-columns: 1fr; }
+      .tables { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1 id="mainTitle">投稿 vs 接收 对比面板</h1>
+    <div class="sub" id="sub"></div>
+    <div class="stats">
+      <div class="card"><div class="k">所有投稿</div><div class="v" id="nAll">-</div></div>
+      <div class="card"><div class="k">已接收</div><div class="v" id="nAcc">-</div></div>
+      <div class="card"><div class="k">接收率（当前公开）</div><div class="v" id="accRate">-</div></div>
+      <div class="card"><div class="k">生成时间</div><div class="v" id="genAt" style="font-size:16px;line-height:1.3;">-</div></div>
+    </div>
+    <div class="grid">
+      <div class="panel">
+        <h3>关键词对比 Top 20</h3>
+        <div class="legend"><span><i class="dot" style="background:var(--all)"></i>All</span><span><i class="dot" style="background:var(--acc)"></i>Accepted</span></div>
+        <div class="rows" id="kwRows"></div>
+      </div>
+      <div class="panel">
+        <h3>任务对比</h3>
+        <div class="legend"><span><i class="dot" style="background:var(--all)"></i>All</span><span><i class="dot" style="background:var(--acc)"></i>Accepted</span></div>
+        <div class="rows" id="taskRows"></div>
+      </div>
+      <div class="panel">
+        <h3>技术对比</h3>
+        <div class="legend"><span><i class="dot" style="background:var(--all)"></i>All</span><span><i class="dot" style="background:var(--acc)"></i>Accepted</span></div>
+        <div class="rows" id="techRows"></div>
+      </div>
+    </div>
+    <div class="topic-grid" id="topicGrid"></div>
+    <div class="tables">
+      <div class="paper-panel">
+        <h3>论文列表（可跳转 OpenReview）</h3>
+        <div class="tabs">
+          <button class="tab active" id="tabAll">所有投稿</button>
+          <button class="tab" id="tabAcc">已接收</button>
+        </div>
+        <input id="q" type="search" placeholder="搜索标题/摘要/venue..." />
+        <div class="list" id="list"></div>
+      </div>
+      <div class="paper-panel">
+        <h3>说明</h3>
+        <p>1) 当前“已接收”由 OpenReview 的 <code>venue/decision</code> 字段判定。</p>
+        <p>2) 若会期尚未公开最终录用，已接收可能为 0（这是数据源状态，不是脚本错误）。</p>
+        <p>3) 每条论文可直接点击跳转到 OpenReview 对应页面。</p>
+      </div>
+    </div>
+  </div>
+  <script>
+    const DATA = {"meta": {"venue": "ICLR", "year": 2026, "invitation": "ICLR.cc/2026/Conference/-/Submission", "total_fetched_notes": 5, "total_all": 5, "total_accepted": 0, "generated_at_unix": 1772086268, "generated_at_iso": "2026-02-26 06:11:08 UTC"}, "compare_keywords": [{"name": "language", "all": 11, "accepted": 0, "accept_rate": 0.0}, {"name": "style", "all": 7, "accepted": 0, "accept_rate": 0.0}, {"name": "multilingual", "all": 6, "accepted": 0, "accept_rate": 0.0}, {"name": "ocr", "all": 5, "accepted": 0, "accept_rate": 0.0}, {"name": "alignment", "all": 5, "accepted": 0, "accept_rate": 0.0}, {"name": "encodings", "all": 4, "accepted": 0, "accept_rate": 0.0}, {"name": "languages", "all": 4, "accepted": 0, "accept_rate": 0.0}, {"name": "strong", "all": 4, "accepted": 0, "accept_rate": 0.0}, {"name": "savior", "all": 4, "accepted": 0, "accept_rate": 0.0}, {"name": "document", "all": 4, "accepted": 0, "accept_rate": 0.0}, {"name": "emotion", "all": 4, "accepted": 0, "accept_rate": 0.0}, {"name": "quantum-inspired", "all": 4, "accepted": 0, "accept_rate": 0.0}, {"name": "accuracy", "all": 3, "accepted": 0, "accept_rate": 0.0}, {"name": "address", "all": 3, "accepted": 0, "accept_rate": 0.0}, {"name": "macro-f1", "all": 3, "accepted": 0, "accept_rate": 0.0}, {"name": "image", "all": 3, "accepted": 0, "accept_rate": 0.0}, {"name": "technical", "all": 3, "accepted": 0, "accept_rate": 0.0}, {"name": "field", "all": 3, "accepted": 0, "accept_rate": 0.0}, {"name": "financial", "all": 3, "accepted": 0, "accept_rate": 0.0}, {"name": "pretrained", "all": 3, "accepted": 0, "accept_rate": 0.0}], "compare_tasks": [{"name": "Planning / Decision", "all": 1, "accepted": 0, "accept_rate": 0.0}, {"name": "Vision-Language / VLM", "all": 1, "accepted": 0, "accept_rate": 0.0}, {"name": "Detection", "all": 1, "accepted": 0, "accept_rate": 0.0}, {"name": "Time Series", "all": 1, "accepted": 0, "accept_rate": 0.0}, {"name": "Classification", "all": 1, "accepted": 0, "accept_rate": 0.0}], "compare_techniques": [{"name": "Test-Time Adaptation", "all": 1, "accepted": 0, "accept_rate": 0.0}, {"name": "Bayesian / Probabilistic", "all": 1, "accepted": 0, "accept_rate": 0.0}], "topic_stats": [{"name": "LLM 安全可信", "keywords": "\\bsafety\\b, \\balignment\\b, \\bjailbreak\\b, \\btrustworthy\\b", "all": 2, "accepted": 0, "rejected": 2, "accept_rate": 0.0, "accepted_papers": [], "not_accepted_papers": [{"title": "SAVIOR: Sample-efficient Alignment of Vision-Language Models for OCR Representation", "url": "https://openreview.net/forum?id=kiVIVBmMTP", "cdate_str": "2025-09-20"}, {"title": "One-Shot Style Personalization for RL Agents via Latent Discriminator", "url": "https://openreview.net/forum?id=GGg2BmcBEp", "cdate_str": "2025-09-20"}], "all_papers": [{"title": "SAVIOR: Sample-efficient Alignment of Vision-Language Models for OCR Representation", "url": "https://openreview.net/forum?id=kiVIVBmMTP", "cdate_str": "2025-09-20"}, {"title": "One-Shot Style Personalization for RL Agents via Latent Discriminator", "url": "https://openreview.net/forum?id=GGg2BmcBEp", "cdate_str": "2025-09-20"}]}, {"name": "医学大模型 / 多模态", "keywords": "\\bmedical\\b, \\bclinical\\b, \\bmultimodal\\b", "all": 0, "accepted": 0, "rejected": 0, "accept_rate": 0.0, "accepted_papers": [], "not_accepted_papers": [], "all_papers": []}, {"name": "脑解码", "keywords": "\\bbrain decoding\\b, \\bbci\\b, \\beeg\\b, \\bfmri\\b", "all": 0, "accepted": 0, "rejected": 0, "accept_rate": 0.0, "accepted_papers": [], "not_accepted_papers": [], "all_papers": []}], "all_papers": [{"id": "FPLNSx1jmL", "title": "Improving Developer Emotion Classification via LLM-Based Augmentation", "abstract": "Detecting developer emotion in the informative data stream of technical commit messages is a critical task for gauging signals of burnout or bug introduction, yet it exposes a significant failure point for large language models whose emotion taxonomies are ill-suited for technical contexts in the field of software engineering. To address this, the study introduces a dataset of 2,000 GitHub commit messages that have been human-labeled with a four-label scheme tailored for this domain: Satisfaction, Frustration, Caution, and Neutral. A diagnostic zero-shot evaluation of five pretrained models yields near-chance Macro-F1 (0.13–0.21) and systematic biases. While fine-tuning a code-aware encoder (CodeBERT) establishes a strong baseline (Macro-F1≈0.59), this study introduces CommiTune, a simple hybrid method that first fine-tunes a LLaMA model on the manually labeled dataset, uses it to augment the data, and then fine-tunes CodeBERT on this expanded set, achieving Macro-F1≈0.82 (Accuracy≈0.81) on an untouched test split. This demonstrates that hybrid augmentation can effectively repair the representation gap in technical emotion detection. These results establish reproducible training and validation schemes for software engineering NLP. The code, prompts, and label mappings will be released upon acceptance.", "venue": "Submitted to ICLR 2026", "decision": "", "accepted": false, "openreview_url": "https://openreview.net/forum?id=FPLNSx1jmL", "cdate": 1758370688811, "cdate_str": "2025-09-20"}, {"id": "y5rLR9xZpn", "title": "Quantum-Inspired Image Encodings for Financial Time-Series Forecasting", "abstract": "This study proposes a quantum-inspired methodology that transforms time-series data into complex-valued image representations for prediction. Unlike classical encodings such as the Gramian Angular Field (GAF), Recurrence Plot (RP), and Markov Transition Field (MTF), which rely on additive pairwise relations, our approach embeds both probabilistic amplitudes and dynamic phase information. Observations are first mapped into quantum amplitudes via Gaussian soft encoding, and local temporal structures are incorporated through phase-function encoding, allowing interference effects that reveal volatility, cumulative imbalances, and phase shifts hidden to classical methods. Building on this foundation, we extend GAF, RP, and MTF into their quantum analogues—Q-GAF, Q-RP, and Q-MTF—producing complex-valued images suitable for CNN-based forecasting. Empirical analysis on the S&P 500 and Russell 3000 indices shows that these quantum-inspired encodings substantially improve predictive accuracy. Our contributions are both methodological and empirical: we present a novel representation framework for financial time series and demonstrate that quantum-inspired image encodings capture richer dynamics and previously undetectable patterns, with implications for forecasting and risk modeling.", "venue": "ICLR 2026 Conference Withdrawn Submission", "decision": "", "accepted": false, "openreview_url": "https://openreview.net/forum?id=y5rLR9xZpn", "cdate": 1758369904360, "cdate_str": "2025-09-20"}, {"id": "kiVIVBmMTP", "title": "SAVIOR: Sample-efficient Alignment of Vision-Language Models for OCR Representation", "abstract": "Modern enterprises are increasingly adopting business document understanding workflows that leverage Vision Language Models (VLMs) for optical character recognition (OCR), given their ability to jointly model layout and language. However, deployment is impeded by data and compute barriers: large enterprises face de-identification pipelines requiring manual validation, while smaller ones lack access to sufficiently large and varied datasets. Synthetic data pipelines that generate millions of $<$document, OCR$>$ pairs also fall short, as they often fail to capture the nuanced structural and semantic challenges of real-world documents. To address this gap, we introduce SAVIOR, a sample-efficient data curation methodology that identifies common failure cases in pretrained VLMs and explicitly curates examples for challenging scenarios such as vertical text, stylized logo text, fine print, and degraded scans. Using SAVIOR, we construct SAVIOR-TRAIN, a compact training dataset of 2,234 $<$document, OCR$>$ tuples, and SAVIOR-Bench, a benchmark of 509 financial documents annotated by domain experts. We further introduce SAVIOR-OCR, a Qwen-2.5-VL-7B-Instruct model fine-tuned on SAVIOR-TRAIN. Experiments show that SAVIOR-OCR achieves a word-level recall of 0.9257 on SAVIOR-Bench, outperforming PaddleOCR 3.0 (0.8685) and Nanonets-OCR-s (0.9040). Beyond recall, we propose PAIRS, a structure-aware evaluation metric that quantifies layout fidelity via pairwise spatial relations between tokens; SAVIOR-OCR achieves a PAIRS score of 0.802, demonstrating superior preservation of document structure. To the best of our knowledge, SAVIOR is the first methodology to enable sample-efficient adaptation of VLMs for OCR in enterprise settings, delivering both high accuracy and strong layout fidelity with minimal data and compute.", "venue": "ICLR 2026 Conference Withdrawn Submission", "decision": "", "accepted": false, "openreview_url": "https://openreview.net/forum?id=kiVIVBmMTP", "cdate": 1758369745964, "cdate_str": "2025-09-20"}, {"id": "IKJyRyHpHV", "title": "Revisiting Multilingual Data Mixtures in Language Model Pretraining", "abstract": "The impact of different multilingual data mixtures in pretraining large language models (LLMs) has been a topic of ongoing debate, often raising concerns about potential trade-offs between language coverage and model performance (i.e., the curse of multilinguality). In this work, we investigate these assumptions by training 1B and 3B parameter LLMs on diverse multilingual corpora, varying the number\nof languages from 25 to 400. Our study challenges common beliefs surrounding multilingual training. First, we find that combining English and multilingual data does not necessarily degrade the in-language performance of either group, provided that languages have a sufficient number of tokens included in the pretraining corpus. Second, we observe that using English as a pivot language (i.e., the language with the highest data proportion) yields benefits across language groups, and contrary to expectations, selecting a pivot language from within a specific group does not consistently improve performance for languages within that family. Lastly, we do not observe a significant \"curse of multilinguality\" as the number of training languages increases in models at this scale. Our findings suggest that multilingual data, when balanced appropriately, can enhance language model capabilities without compromising performance, even in low-resource settings.", "venue": "Submitted to ICLR 2026", "decision": "", "accepted": false, "openreview_url": "https://openreview.net/forum?id=IKJyRyHpHV", "cdate": 1758369716084, "cdate_str": "2025-09-20"}, {"id": "GGg2BmcBEp", "title": "One-Shot Style Personalization for RL Agents via Latent Discriminator", "abstract": "Reinforcement learning (RL) has achieved remarkable success in training agents with high-performing policies, and recent works have begun to address the critical challenge of aligning such policies with human preferences. While these efforts have shown promise, most approaches rely on large-scale data and do not generalize well to novel forms of preferences. In this work, we formalize one-shot style alignment as an extension of the preference alignment paradigm. The goal is to enable RL agents to adapt to human-specified styles from a single example, thereby eliminating the reliance on large-scale datasets and the need for retraining. To achieve this, we propose a framework that infers an interpretable latent style vector through a learned discriminator and adapts a pretrained base policy using a style reward signal during online interaction.Our design enables controllable and data-efficient alignment with target styles while maintaining strong task performance, and further enables smooth interpolation across unseen style compositions. Experiments across diverse environments with varying style preferences demonstrate precise style alignment, strong generalization, and task competence.", "venue": "Submitted to ICLR 2026", "decision": "", "accepted": false, "openreview_url": "https://openreview.net/forum?id=GGg2BmcBEp", "cdate": 1758369647311, "cdate_str": "2025-09-20"}], "accepted_papers": []};
+    const fmtPct = (a, b) => b ? ((a / b) * 100).toFixed(2) + '%' : '0%';
+    function esc(s) {
+      return String(s || '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
+    }
+    function renderCompare(rows, id) {
+      const root = document.getElementById(id);
+      if (!rows.length) {
+        root.innerHTML = '<div class="empty">无数据</div>'; return;
+      }
+      const max = Math.max(...rows.map(x => Math.max(x.all, x.accepted)), 1);
+      root.innerHTML = rows.map(r => {
+        const wAll = Math.max(2, Math.round(r.all / max * 100));
+        const wAcc = Math.max(2, Math.round(r.accepted / max * 100));
+        return `<div>
+          <div class="row-title" title="${esc(r.name)}">${esc(r.name)}</div>
+          <div class="bar-wrap"><div class="bar-all" style="width:${wAll}%"></div><div class="bar-acc" style="width:${wAcc}%"></div></div>
+          <div class="counts">All: ${r.all} · Accepted: ${r.accepted} · Rate: ${fmtPct(r.accepted, r.all)}</div>
+        </div>`;
+      }).join('');
+    }
+    function renderTopics(rows, id) {
+      const root = document.getElementById(id);
+      if (!rows.length) {
+        root.innerHTML = '<div class="empty">无专题数据</div>'; return;
+      }
+      const listHtml = (arr) => {
+        if (!arr.length) return '<div class="empty" style="padding:4px 0;">无</div>';
+        return `<ul>${arr.map(x => `<li><a href="${x.url}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a>${x.cdate_str ? ' <span class="meta">(' + esc(x.cdate_str) + ')</span>' : ''}</li>`).join('')}</ul>`;
+      };
+      root.innerHTML = rows.map(t => `<div class="panel topic">
+        <h4>${esc(t.name)}</h4>
+        <div class="kws">关键词：${esc(t.keywords)}</div>
+        <div class="nums">All: <b>${t.all}</b> · Accepted: <b>${t.accepted}</b> · 接受率: <b>${fmtPct(t.accepted, t.all)}</b></div>
+        <div class="block-title">所有投稿（全部，${t.all}）</div>
+        <div class="listbox">${listHtml(t.all_papers)}</div>
+        <div class="block-title">已接受论文（全部，${t.accepted}）</div>
+        <div class="listbox">${listHtml(t.accepted_papers)}</div>
+      </div>`).join('');
+    }
+    function renderList(mode, query) {
+      const root = document.getElementById('list');
+      const bag = mode === 'accepted' ? DATA.accepted_papers : DATA.all_papers;
+      const q = (query || '').trim().toLowerCase();
+      const rows = bag.filter(p => {
+        if (!q) return true;
+        return `${p.title} ${p.abstract} ${p.venue}`.toLowerCase().includes(q);
+      });
+      if (!rows.length) {
+        root.innerHTML = '<div class="empty">没有匹配结果</div>'; return;
+      }
+      root.innerHTML = rows.map(p => `<div class="paper">
+        <a href="${p.openreview_url}" target="_blank" rel="noopener noreferrer">${esc(p.title)}</a>
+        <div class="meta">${esc(p.venue)}${p.cdate_str ? ' · ' + p.cdate_str : ''}</div>
+        <div class="abs">${esc(p.abstract)}</div>
+      </div>`).join('');
+    }
+    let mode = 'all';
+    function activateTabs() {
+      document.getElementById('tabAll').classList.toggle('active', mode === 'all');
+      document.getElementById('tabAcc').classList.toggle('active', mode === 'accepted');
+    }
+    document.getElementById('tabAll').onclick = () => {
+      mode = 'all'; activateTabs(); renderList(mode, document.getElementById('q').value);
+    };
+    document.getElementById('tabAcc').onclick = () => {
+      mode = 'accepted'; activateTabs(); renderList(mode, document.getElementById('q').value);
+    };
+    document.getElementById('q').addEventListener('input', (e) => renderList(mode, e.target.value));
+
+    document.getElementById('nAll').textContent = DATA.meta.total_all;
+    document.getElementById('nAcc').textContent = DATA.meta.total_accepted;
+    document.getElementById('accRate').textContent = fmtPct(DATA.meta.total_accepted, DATA.meta.total_all);
+    document.getElementById('genAt').textContent = DATA.meta.generated_at_iso;
+    document.getElementById('mainTitle').textContent = `${DATA.meta.venue} ${DATA.meta.year}：投稿 vs 接收 对比面板`;
+    document.getElementById('sub').textContent = `来源: ${DATA.meta.venue} ${DATA.meta.year} · invitation: ${DATA.meta.invitation}`;
+
+    renderCompare(DATA.compare_keywords, 'kwRows');
+    renderCompare(DATA.compare_tasks, 'taskRows');
+    renderCompare(DATA.compare_techniques, 'techRows');
+    renderTopics(DATA.topic_stats || [], 'topicGrid');
+    activateTabs();
+    renderList(mode, '');
+  </script>
+</body>
+</html>

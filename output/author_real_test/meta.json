@@ -1,0 +1,15 @@
+{
+  "title": "作者 · 特定期刊 vs 全部 对比面板",
+  "subtitle": "来源: Google Scholar · 特定期刊: Nature, Nature Cell Biology, Cell, Science",
+  "author_source_url": "https://scholar.google.com/citations?user=lemnAcwAAAAJ&hl=en",
+  "target_journals": [
+    "Nature",
+    "Nature Cell Biology",
+    "Cell",
+    "Science"
+  ],
+  "total_all": 15,
+  "total_accepted": 1,
+  "generated_at_unix": 1772086283,
+  "generated_at_iso": "2026-02-26 06:11:23 UTC"
+}

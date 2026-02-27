@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Scholar 单作者分析</title>
+  <style>
+    :root { --bg: #f6fafc; --card: #fff; --ink: #0f172a; --muted: #64748b; --line: #d8e3ef; --bar: #0ea5e9; --hl: #f0f9ff; }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: var(--bg); font-family: "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif; }
+    .wrap { max-width: 1280px; margin: 0 auto; padding: 20px; }
+    h1 { margin: 0 0 4px; font-size: 28px; }
+    .sub { color: var(--muted); margin-bottom: 16px; font-size: 14px; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+    .card .k { color: var(--muted); font-size: 12px; }
+    .card .v { font-size: 24px; font-weight: 700; margin-top: 4px; }
+    .panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 16px; }
+    .panel h3 { margin: 0 0 10px; font-size: 16px; }
+    .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; cursor: default; }
+    .bar-label { width: 80px; font-size: 13px; }
+    .bar-bg { flex: 1; height: 22px; background: #edf4fb; border-radius: 6px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--bar); border-radius: 6px; }
+    .bar-num { font-size: 13px; font-weight: 700; min-width: 36px; text-align: right; }
+    .trend-chart { display: flex; align-items: flex-end; gap: 6px; height: 120px; margin-top: 10px; }
+    .trend-item { flex: 1; min-width: 10px; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; }
+    .trend-count { font-size: 11px; color: var(--muted); }
+    .trend-bar { width: 100%; background: var(--bar); border-radius: 4px 4px 0 0; }
+    .trend-year { font-size: 11px; color: var(--muted); }
+    .trend-labels { display: flex; justify-content: space-between; margin-top: 6px; font-size: 11px; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--line); }
+    th { color: var(--muted); font-weight: 600; }
+    a { color: #0b63b6; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    input[type=search] { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; font-size: 14px; }
+    .list { max-height: 500px; overflow: auto; }
+    .paper-item { border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin-bottom: 8px; background: #fcfdff; }
+    .paper-item a { font-weight: 600; }
+    .paper-meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .cluster-block { margin-bottom: 6px; }
+    .cluster-header { cursor: pointer; }
+    .cluster-header:hover .bar-label { text-decoration: underline; }
+    .cluster-trend { margin-left: 90px; margin-top: 4px; display: none; }
+    .cluster-block.open .cluster-trend { display: block; }
+    .cluster-trend .bar-row { margin-bottom: 4px; }
+    .empty { color: var(--muted); padding: 16px; text-align: center; }
+    .pos { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 11px; background: #e0f2fe; }
+    @media (max-width: 768px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1 id="mainTitle">Scholar 单作者分析</h1>
+    <div class="sub" id="sub"></div>
+    <div class="stats">
+      <div class="card"><div class="k">作者</div><div class="v" id="profileName">-</div></div>
+      <div class="card"><div class="k">论文数</div><div class="v" id="totalPapers">-</div></div>
+      <div class="card"><div class="k">总引用</div><div class="v" id="totalCitations">-</div></div>
+      <div class="card"><div class="k">篇均引用</div><div class="v" id="avgCitations">-</div></div>
+    </div>
+    <div class="panel">
+      <h3>作者位次分布</h3>
+      <div id="positionBars"></div>
+    </div>
+    <div class="panel">
+      <h3>发文趋势（按年）</h3>
+      <div class="trend-chart" id="trendChart"></div>
+      <div class="trend-labels" id="trendLabels"></div>
+    </div>
+    <div class="panel">
+      <h3>引用量 · 高引论文 Top 20</h3>
+      <div id="citationSummary"></div>
+      <table id="topCitedTable"><thead><tr><th>标题</th><th>年份</th><th>引用</th><th>位次</th></tr></thead><tbody></tbody></table>
+    </div>
+    <div class="panel" id="clusterPanel" style="display:none">
+      <h3>方向/专题统计（无监督聚类）</h3>
+      <p class="sub" style="margin-top:0">对所有论文 title+abstract 一次性交给 Gemini 进行聚类，得到每个方向及其包含的论文；点击每个方向可展开按年份的发文趋势。</p>
+      <div id="clusterStats"></div>
+    </div>
+    <div class="panel" id="legacyPanels">
+      <h3>方向统计（任务）</h3>
+      <div id="taskStats"></div>
+    </div>
+    <div class="panel" id="techPanel">
+      <h3>方向统计（技术）</h3>
+      <div id="techStats"></div>
+    </div>
+    <div class="panel" id="topicPanel">
+      <h3>专题统计</h3>
+      <div id="topicStats"></div>
+    </div>
+    <div class="panel">
+      <h3>关键词 Top 20</h3>
+      <div id="keywordStats"></div>
+    </div>
+    <div class="panel">
+      <h3>论文列表</h3>
+      <input id="searchInput" type="search" placeholder="搜索标题/摘要/期刊..." />
+      <div class="list" id="paperList"></div>
+    </div>
+    <div class="panel">
+      <h3>说明</h3>
+      <p>数据来自 Google Scholar 个人主页抓取。作者位次由页面作者名与每篇作者列表匹配得到（一作/二作/尾作/普通作者）。引用数来自页面 "Cited by"。</p>
+    </div>
+  </div>
+  <script>
+    const DATA = {"meta": {"profile_name": "Zhang Xin", "author_source_url": "https://scholar.google.com/citations?user=rJMMViQAAAAJ&hl=en", "total_papers": 18, "total_citations": 458, "avg_citations": 25.44, "generated_at_unix": 1772107774, "generated_at_iso": "2026-02-26 12:09:34 UTC"}, "position_stats": [{"position": "first", "label": "一作", "count": 7}, {"position": "second", "label": "二作", "count": 7}, {"position": "last", "label": "尾作", "count": 1}, {"position": "other", "label": "普通作者", "count": 3}], "trend_by_year": [{"year": 2025, "paper_count": 4, "total_citations": 17}, {"year": 2024, "paper_count": 5, "total_citations": 102}, {"year": 2023, "paper_count": 4, "total_citations": 55}, {"year": 2022, "paper_count": 2, "total_citations": 58}, {"year": 2021, "paper_count": 2, "total_citations": 131}, {"year": 2020, "paper_count": 1, "total_citations": 95}], "citation_summary": {"total_citations": 458, "avg_citations": 25.44, "citations_by_year": [{"year": 2025, "citations": 17}, {"year": 2024, "citations": 102}, {"year": 2023, "citations": 55}, {"year": 2022, "citations": 58}, {"year": 2021, "citations": 131}, {"year": 2020, "citations": 95}]}, "top_cited": [{"title": "Background learning based on target suppression constraint for hyperspectral target detection", "year": 2020, "citations": 95, "author_position": "second", "openreview_url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:u-x6o8ySG0sC"}, {"title": "Weakly supervised low-rank representation for hyperspectral anomaly detection", "year": 2021, "citations": 89, "author_position": "second", "openreview_url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:d1gkVwhDpl0C"}, {"title": "Algorithm/hardware codesign for real-time on-satellite CNN-based ship detection in SAR imagery", "year": 2022, "citations": 50, "author_position": "last", "openreview_url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:9yKSN-GCB0IC"}, {"title": "Filter pruning via learned representation median in the frequency domain", "year": 2021, "citations": 42, "author_position": "first", "openreview_url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:u5HHmVD_uO8C"}, {"title": "Spanning Training Progress: Temporal Dual-Depth Scoring (TDDS) for Enhanced Dataset Pruning", "year": 2024, "citations": 41, "author_position": "first", "openreview_url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:Tyk-4Ss8FVUC"}, {"title": "Diversity-Driven Synthesis: Enhancing Dataset Distillation through Directed Weight Adjustment", "year": 2024, "citations": 30, "author_position": "second", "openreview_url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:WF5omc3nYNoC"}, {"title": "REAF: Remembering enhancement and entropy-based asymptotic forgetting for filter pruning", "year": 2023, "citations": 20, "author_position": "first", "openreview_url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:UeHWp8X0CEIC"}, {"title": "A model-driven deep mixture network for robust hyperspectral anomaly detection", "year": 2023, "citations": 17, "author_position": "other", "openreview_url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:zYLM7Y9cAGgC"}, {"title": "Breaking class barriers: Efficient dataset distillation via inter-class feature compensator", "year": 2024, "citations": 14, "author_position": "first", "openreview_url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:eQOLeE2rZwMC"}, {"title": "Co-compression via superior gene for remote sensing scene classification", "year": 2023, "citations": 13, "author_position": "other", "openreview_url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:Y0pCki6q_DkC"}, {"title": "M3amba: CLIP-driven Mamba Model for Multi-modal Remote Sensing Classification", "year": 2025, "citations": 12, "author_position": "other", "openreview_url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:roLk4NBRz8UC"}, {"title": "Evolution-aware VAriance (EVA) Coreset Selection for Medical Image Classification", "year": 2024, "citations": 10, "author_position": "second", "openreview_url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:W7OEmFMy1HYC"}, {"title": "Rank-aware generative adversarial network for hyperspectral band selection", "year": 2022, "citations": 8, "author_position": "first", "openreview_url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:2osOgNQ5qMEC"}, {"title": "Markov-pq: Joint pruning-quantization via learnable markov chain", "year": 2024, "citations": 7, "author_position": "second", "openreview_url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:YsMSGLbcyi4C"}, {"title": "Block-wise partner learning for model compression", "year": 2023, "citations": 5, "author_position": "first", "openreview_url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:IjCSPb-OGe4C"}, {"title": "Beyond Modality Collapse: Representations Blending for Multimodal Dataset Distillation", "year": 2025, "citations": 4, "author_position": "first", "openreview_url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:hqOjcs7Dif8C"}, {"title": "AEGIS: Authenticity Evaluation Benchmark for AI-Generated Video Sequences", "year": 2025, "citations": 1, "author_position": "second", "openreview_url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:5nxA0vEk-isC"}, {"title": "Modelship Attribution: Tracing Multi-Stage Manipulations Across Generative Models", "year": 2025, "citations": 0, "author_position": "second", "openreview_url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:0EnyYjriUFMC"}], "keywords": [{"name": "hyperspectral", "count": 4}, {"name": "detection", "count": 4}, {"name": "pruning", "count": 3}, {"name": "distillation", "count": 3}, {"name": "classification", "count": 3}, {"name": "target", "count": 2}, {"name": "anomaly", "count": 2}, {"name": "filter", "count": 2}, {"name": "network", "count": 2}, {"name": "remote", "count": 2}, {"name": "sensing", "count": 2}, {"name": "selection", "count": 2}, {"name": "generative", "count": 2}, {"name": "hyperspectral anomaly", "count": 2}, {"name": "anomaly detection", "count": 2}, {"name": "filter pruning", "count": 2}, {"name": "network hyperspectral", "count": 2}, {"name": "remote sensing", "count": 2}, {"name": "background", "count": 1}, {"name": "suppression", "count": 1}], "cluster_stats": [{"id": "c1", "name": "Remote Sensing & Hyperspectral", "count": 7, "papers": [{"title": "Background learning based on target suppression constraint for hyperspectral target detection", "url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:u-x6o8ySG0sC", "year": 2020, "citations": 95, "cdate_str": "2020-01-01"}, {"title": "Weakly supervised low-rank representation for hyperspectral anomaly detection", "url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:d1gkVwhDpl0C", "year": 2021, "citations": 89, "cdate_str": "2021-01-01"}, {"title": "Algorithm/hardware codesign for real-time on-satellite CNN-based ship detection in SAR imagery", "url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:9yKSN-GCB0IC", "year": 2022, "citations": 50, "cdate_str": "2022-01-01"}, {"title": "A model-driven deep mixture network for robust hyperspectral anomaly detection", "url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:zYLM7Y9cAGgC", "year": 2023, "citations": 17, "cdate_str": "2023-01-01"}, {"title": "Co-compression via superior gene for remote sensing scene classification", "url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:Y0pCki6q_DkC", "year": 2023, "citations": 13, "cdate_str": "2023-01-01"}, {"title": "M3amba: CLIP-driven Mamba Model for Multi-modal Remote Sensing Classification", "url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:roLk4NBRz8UC", "year": 2025, "citations": 12, "cdate_str": "2025-01-01"}, {"title": "Rank-aware generative adversarial network for hyperspectral band selection", "url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:2osOgNQ5qMEC", "year": 2022, "citations": 8, "cdate_str": "2022-01-01"}]}, {"id": "c3", "name": "Dataset Optimization", "count": 5, "papers": [{"title": "Spanning Training Progress: Temporal Dual-Depth Scoring (TDDS) for Enhanced Dataset Pruning", "url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:Tyk-4Ss8FVUC", "year": 2024, "citations": 41, "cdate_str": "2024-01-01"}, {"title": "Diversity-Driven Synthesis: Enhancing Dataset Distillation through Directed Weight Adjustment", "url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:WF5omc3nYNoC", "year": 2024, "citations": 30, "cdate_str": "2024-01-01"}, {"title": "Breaking class barriers: Efficient dataset distillation via inter-class feature compensator", "url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:eQOLeE2rZwMC", "year": 2024, "citations": 14, "cdate_str": "2024-01-01"}, {"title": "Evolution-aware VAriance (EVA) Coreset Selection for Medical Image Classification", "url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:W7OEmFMy1HYC", "year": 2024, "citations": 10, "cdate_str": "2024-01-01"}, {"title": "Beyond Modality Collapse: Representations Blending for Multimodal Dataset Distillation", "url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:hqOjcs7Dif8C", "year": 2025, "citations": 4, "cdate_str": "2025-01-01"}]}, {"id": "c2", "name": "Model Compression & Pruning", "count": 4, "papers": [{"title": "Filter pruning via learned representation median in the frequency domain", "url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:u5HHmVD_uO8C", "year": 2021, "citations": 42, "cdate_str": "2021-01-01"}, {"title": "REAF: Remembering enhancement and entropy-based asymptotic forgetting for filter pruning", "url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:UeHWp8X0CEIC", "year": 2023, "citations": 20, "cdate_str": "2023-01-01"}, {"title": "Markov-pq: Joint pruning-quantization via learnable markov chain", "url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:YsMSGLbcyi4C", "year": 2024, "citations": 7, "cdate_str": "2024-01-01"}, {"title": "Block-wise partner learning for model compression", "url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:IjCSPb-OGe4C", "year": 2023, "citations": 5, "cdate_str": "2023-01-01"}]}, {"id": "c4", "name": "Generative AI & Attribution", "count": 2, "papers": [{"title": "AEGIS: Authenticity Evaluation Benchmark for AI-Generated Video Sequences", "url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:5nxA0vEk-isC", "year": 2025, "citations": 1, "cdate_str": "2025-01-01"}, {"title": "Modelship Attribution: Tracing Multi-Stage Manipulations Across Generative Models", "url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:0EnyYjriUFMC", "year": 2025, "citations": 0, "cdate_str": "2025-01-01"}]}], "task_stats": [], "technique_stats": [], "topic_stats": [], "all_papers": [{"id": "2723547485", "title": "Background learning based on target suppression constraint for hyperspectral target detection", "abstract": "", "venue": "IEEE Journal of Selected Topics in Applied Earth Observations and Remote …, 2020", "year": 2020, "authors": "W Xie, X Zhang, Y Li, K Wang, Q Du", "citations": 95, "author_position": "second", "openreview_url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:u-x6o8ySG0sC", "cdate": 1577836800000, "cdate_str": "2020-01-01"}, {"id": "1550904492", "title": "Weakly supervised low-rank representation for hyperspectral anomaly detection", "abstract": "", "venue": "IEEE Transactions on Cybernetics 51 (8), 3889-3900, 2021", "year": 2021, "authors": "W Xie, X Zhang, Y Li, J Lei, J Li, Q Du", "citations": 89, "author_position": "second", "openreview_url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:d1gkVwhDpl0C", "cdate": 1609459200000, "cdate_str": "2021-01-01"}, {"id": "4262638786", "title": "Algorithm/hardware codesign for real-time on-satellite CNN-based ship detection in SAR imagery", "abstract": "", "venue": "IEEE Transactions on Geoscience and Remote Sensing 60, 1-18, 2022", "year": 2022, "authors": "G Yang, J Lei, W Xie, Z Fang, Y Li, J Wang, X Zhang", "citations": 50, "author_position": "last", "openreview_url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:9yKSN-GCB0IC", "cdate": 1640995200000, "cdate_str": "2022-01-01"}, {"id": "4229871754", "title": "Filter pruning via learned representation median in the frequency domain", "abstract": "", "venue": "IEEE Transactions on Cybernetics 53 (5), 3165-3175, 2021", "year": 2021, "authors": "X Zhang, W Xie, Y Li, J Lei, Q Du", "citations": 42, "author_position": "first", "openreview_url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:u5HHmVD_uO8C", "cdate": 1609459200000, "cdate_str": "2021-01-01"}, {"id": "1798012965", "title": "Spanning Training Progress: Temporal Dual-Depth Scoring (TDDS) for Enhanced Dataset Pruning", "abstract": "", "venue": "CVPR 2024, 2024", "year": 2024, "authors": "X Zhang, J Du, Y Li, W Xie, JT Zhou", "citations": 41, "author_position": "first", "openreview_url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:Tyk-4Ss8FVUC", "cdate": 1704067200000, "cdate_str": "2024-01-01"}, {"id": "3025526300", "title": "Diversity-Driven Synthesis: Enhancing Dataset Distillation through Directed Weight Adjustment", "abstract": "", "venue": "NeurIPS 2024 (Spotlight), 2024", "year": 2024, "authors": "J Du, X Zhang, J Hu, W Huang, JT Zhou", "citations": 30, "author_position": "second", "openreview_url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:WF5omc3nYNoC", "cdate": 1704067200000, "cdate_str": "2024-01-01"}, {"id": "1398939347", "title": "REAF: Remembering enhancement and entropy-based asymptotic forgetting for filter pruning", "abstract": "", "venue": "IEEE Transactions on Image Processing 32, 3912-3923, 2023", "year": 2023, "authors": "X Zhang, W Xie, Y Li, K Jiang, L Fang", "citations": 20, "author_position": "first", "openreview_url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:UeHWp8X0CEIC", "cdate": 1672531200000, "cdate_str": "2023-01-01"}, {"id": "3229427653", "title": "A model-driven deep mixture network for robust hyperspectral anomaly detection", "abstract": "", "venue": "IEEE Transactions on Geoscience and Remote Sensing 61, 1-16, 2023", "year": 2023, "authors": "Y Li, K Jiang, W Xie, J Lei, X Zhang, Q Du", "citations": 17, "author_position": "other", "openreview_url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:zYLM7Y9cAGgC", "cdate": 1672531200000, "cdate_str": "2023-01-01"}, {"id": "245477411", "title": "Breaking class barriers: Efficient dataset distillation via inter-class feature compensator", "abstract": "", "venue": "ICLR 2025, 2024", "year": 2024, "authors": "X Zhang, J Du, P Liu, JT Zhou", "citations": 14, "author_position": "first", "openreview_url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:eQOLeE2rZwMC", "cdate": 1704067200000, "cdate_str": "2024-01-01"}, {"id": "2765792032", "title": "Co-compression via superior gene for remote sensing scene classification", "abstract": "", "venue": "IEEE Transactions on Geoscience and Remote Sensing 61, 1-12, 2023", "year": 2023, "authors": "W Xie, X Fan, X Zhang, Y Li, M Sheng, L Fang", "citations": 13, "author_position": "other", "openreview_url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:Y0pCki6q_DkC", "cdate": 1672531200000, "cdate_str": "2023-01-01"}, {"id": "1926920062", "title": "M3amba: CLIP-driven Mamba Model for Multi-modal Remote Sensing Classification", "abstract": "", "venue": "IEEE Transactions on Circuits and Systems for Video Technology, 2025", "year": 2025, "authors": "M Cao, W Xie, X Zhang, J Zhang, K Jiang, J Lei, Y Li", "citations": 12, "author_position": "other", "openreview_url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:roLk4NBRz8UC", "cdate": 1735689600000, "cdate_str": "2025-01-01"}, {"id": "1511532041", "title": "Evolution-aware VAriance (EVA) Coreset Selection for Medical Image Classification", "abstract": "", "venue": "ACM Multimedia 2024 (Oral), 2024", "year": 2024, "authors": "Y Hong, X Zhang, X Zhang, JT Zhou", "citations": 10, "author_position": "second", "openreview_url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:W7OEmFMy1HYC", "cdate": 1704067200000, "cdate_str": "2024-01-01"}, {"id": "1219003700", "title": "Rank-aware generative adversarial network for hyperspectral band selection", "abstract": "", "venue": "IEEE Transactions on Geoscience and Remote Sensing 60, 1-12, 2022", "year": 2022, "authors": "X Zhang, W Xie, Y Li, J Lei, Q Du, G Yang", "citations": 8, "author_position": "first", "openreview_url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:2osOgNQ5qMEC", "cdate": 1640995200000, "cdate_str": "2022-01-01"}, {"id": "3282599203", "title": "Markov-pq: Joint pruning-quantization via learnable markov chain", "abstract": "", "venue": "IEEE Transactions on Circuits and Systems for Video Technology 34 (12 …, 2024", "year": 2024, "authors": "Y Li, X Zhang, W Xie, J Zhang, L Fang, J Du", "citations": 7, "author_position": "second", "openreview_url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:YsMSGLbcyi4C", "cdate": 1704067200000, "cdate_str": "2024-01-01"}, {"id": "971232271", "title": "Block-wise partner learning for model compression", "abstract": "", "venue": "IEEE Transactions on Neural Networks and Learning Systems 35 (12), 17582-17595, 2023", "year": 2023, "authors": "X Zhang, W Xie, Y Li, J Lei, K Jiang, L Fang, Q Du", "citations": 5, "author_position": "first", "openreview_url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:IjCSPb-OGe4C", "cdate": 1672531200000, "cdate_str": "2023-01-01"}, {"id": "1677795773", "title": "Beyond Modality Collapse: Representations Blending for Multimodal Dataset Distillation", "abstract": "", "venue": "NeurIPS 2025, 2025", "year": 2025, "authors": "X Zhang, Z Zhang, J Du, Z Liu, JT Zhou", "citations": 4, "author_position": "first", "openreview_url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:hqOjcs7Dif8C", "cdate": 1735689600000, "cdate_str": "2025-01-01"}, {"id": "2084566564", "title": "AEGIS: Authenticity Evaluation Benchmark for AI-Generated Video Sequences", "abstract": "", "venue": "Acmmm 2025 Dataset track, 2025", "year": 2025, "authors": "J Li, X Zhang, JT Zhou", "citations": 1, "author_position": "second", "openreview_url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:5nxA0vEk-isC", "cdate": 1735689600000, "cdate_str": "2025-01-01"}, {"id": "3039228852", "title": "Modelship Attribution: Tracing Multi-Stage Manipulations Across Generative Models", "abstract": "", "venue": "arXiv preprint arXiv:2506.02405, 2025", "year": 2025, "authors": "Z Tan, X Zhang, JT Zhou", "citations": 0, "author_position": "second", "openreview_url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=rJMMViQAAAAJ&pagesize=100&citation_for_view=rJMMViQAAAAJ:0EnyYjriUFMC", "cdate": 1735689600000, "cdate_str": "2025-01-01"}]};
+    const posLabel = { "first": "一作", "second": "二作", "last": "尾作", "other": "普通作者" };
+    function esc(s) {
+      return String(s ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+    }
+    document.getElementById('profileName').textContent = DATA.meta.profile_name || '（未识别）';
+    document.getElementById('totalPapers').textContent = DATA.meta.total_papers;
+    document.getElementById('totalCitations').textContent = DATA.meta.total_citations;
+    document.getElementById('avgCitations').textContent = DATA.meta.avg_citations ?? (DATA.meta.total_papers ? (DATA.meta.total_citations / DATA.meta.total_papers).toFixed(1) : '-');
+    document.getElementById('mainTitle').textContent = (DATA.meta.profile_name || '作者') + ' · Scholar 单作者分析';
+    document.getElementById('sub').textContent = '来源: Google Scholar · 生成: ' + (DATA.meta.generated_at_iso || '');
+
+    const posStats = DATA.position_stats || [];
+    const posMax = Math.max(...posStats.map(x => x.count), 1);
+    document.getElementById('positionBars').innerHTML = posStats.map(p => {
+      const w = Math.max(2, (p.count / posMax) * 100);
+      return '<div class="bar-row"><span class="bar-label">' + esc(p.label) + '</span><div class="bar-bg"><div class="bar-fill" style="width:' + w + '%"></div></div><span class="bar-num">' + p.count + '</span></div>';
+    }).join('') || '<div class="empty">无数据</div>';
+
+    const trend = DATA.trend_by_year || [];
+    const tMax = Math.max(...trend.map(t => t.paper_count), 1);
+    document.getElementById('trendChart').innerHTML = trend.slice().reverse().map(t => {
+      const h = Math.max(4, (t.paper_count / tMax) * 100);
+      const year = esc(t.year ?? '');
+      const count = t.paper_count ?? 0;
+      return '<div class="trend-item">' +
+               '<div class="trend-count">' + count + '</div>' +
+               '<div class="trend-bar" style="height:' + h + '%"></div>' +
+               '<div class="trend-year">' + year + '</div>' +
+             '</div>';
+    }).join('');
+    document.getElementById('trendLabels').innerHTML = '';
+
+    const cite = DATA.citation_summary || {};
+    document.getElementById('citationSummary').innerHTML = '总引用 <strong>' + (cite.total_citations ?? 0) + '</strong>，篇均 <strong>' + (cite.avg_citations ?? '-') + '</strong>';
+
+    const topCited = DATA.top_cited || [];
+    document.querySelector('#topCitedTable tbody').innerHTML = topCited.map(p => '<tr><td><a href="' + esc(p.openreview_url) + '" target="_blank" rel="noopener">' + esc(p.title) + '</a></td><td>' + (p.year || '') + '</td><td>' + p.citations + '</td><td><span class="pos">' + esc(posLabel[p.author_position] || p.author_position) + '</span></td></tr>').join('') || '<tr><td colspan="4" class="empty">无</td></tr>';
+
+    const clusterStats = DATA.cluster_stats || [];
+    if (clusterStats.length > 0) {
+      document.getElementById('clusterPanel').style.display = 'block';
+      document.getElementById('legacyPanels').style.display = 'none';
+      document.getElementById('techPanel').style.display = 'none';
+      document.getElementById('topicPanel').style.display = 'none';
+      const cMax = Math.max(...clusterStats.map(x => x.count), 1);
+      document.getElementById('clusterStats').innerHTML = clusterStats.map((c, idx) => {
+        const w = Math.max(2, (c.count / cMax) * 100);
+        // 年度趋势：按 cluster 内的论文 year 聚合
+        const yc = {};
+        (c.papers || []).forEach(p => {
+          const y = p.year;
+          if (!y) return;
+          yc[y] = (yc[y] || 0) + 1;
+        });
+        const years = Object.keys(yc).sort((a, b) => Number(b) - Number(a));
+        let trendHtml = '';
+        if (years.length) {
+          const yMax = Math.max(...years.map(y => yc[y]), 1);
+          trendHtml = '<div class="cluster-trend">' +
+            years.map(y => {
+              const ww = Math.max(2, (yc[y] / yMax) * 100);
+              return '<div class="bar-row"><span class="bar-label">' + esc(y) + '</span><div class="bar-bg"><div class="bar-fill" style="width:' + ww + '%"></div></div><span class="bar-num">' + yc[y] + '</span></div>';
+            }).join('') +
+            '</div>';
+        } else {
+          trendHtml = '<div class="cluster-trend"><div class="empty" style="padding-left:0">无按年数据</div></div>';
+        }
+        return '<div class="cluster-block" data-idx="' + idx + '">' +
+          '<div class="bar-row cluster-header"><span class="bar-label" title="' + esc(c.name) + '">' + esc(c.name) + '</span><div class="bar-bg"><div class="bar-fill" style="width:' + w + '%"></div></div><span class="bar-num">' + c.count + '</span></div>' +
+          trendHtml +
+          '</div>';
+      }).join('');
+      // 点击每个方向，展开/收起年度趋势
+      document.querySelectorAll('#clusterStats .cluster-header').forEach(header => {
+        header.addEventListener('click', () => {
+          const block = header.parentElement;
+          if (!block) return;
+          block.classList.toggle('open');
+        });
+      });
+    } else {
+      document.getElementById('clusterPanel').style.display = 'none';
+    }
+
+    const taskStats = DATA.task_stats || [];
+    const taskMax = Math.max(...taskStats.map(x => x.count), 1);
+    document.getElementById('taskStats').innerHTML = taskStats.map(t => {
+      const w = Math.max(2, (t.count / taskMax) * 100);
+      return '<div class="bar-row"><span class="bar-label" title="' + esc(t.name) + '">' + esc(t.name) + '</span><div class="bar-bg"><div class="bar-fill" style="width:' + w + '%"></div></div><span class="bar-num">' + t.count + '</span></div>';
+    }).join('') || '<div class="empty">无</div>';
+
+    const techStats = DATA.technique_stats || [];
+    const techMax = Math.max(...techStats.map(x => x.count), 1);
+    document.getElementById('techStats').innerHTML = techStats.map(t => {
+      const w = Math.max(2, (t.count / techMax) * 100);
+      return '<div class="bar-row"><span class="bar-label" title="' + esc(t.name) + '">' + esc(t.name) + '</span><div class="bar-bg"><div class="bar-fill" style="width:' + w + '%"></div></div><span class="bar-num">' + t.count + '</span></div>';
+    }).join('') || '<div class="empty">无</div>';
+
+    const topicStats = DATA.topic_stats || [];
+    const topicMax = Math.max(...topicStats.map(t => t.all || 0), 1);
+    document.getElementById('topicStats').innerHTML = topicStats.map(t => {
+      const w = Math.max(2, ((t.all || 0) / topicMax) * 100);
+      return '<div class="bar-row"><span class="bar-label" title="' + esc(t.keywords || '') + '">' + esc(t.name) + '</span><div class="bar-bg"><div class="bar-fill" style="width:' + w + '%"></div></div><span class="bar-num">' + (t.all || 0) + '</span></div>';
+    }).join('') || '<div class="empty">无</div>';
+
+    const kw = DATA.keywords || [];
+    document.getElementById('keywordStats').innerHTML = kw.map(k => '<span style="margin-right:10px;font-size:13px">' + esc(k.name) + ' <em>(' + k.count + ')</em></span>').join('') || '<div class="empty">无</div>';
+
+    function renderList(q) {
+      const list = document.getElementById('paperList');
+      const qq = (q || '').trim().toLowerCase();
+      const rows = (DATA.all_papers || []).filter(p => !qq || (p.title + ' ' + (p.abstract||'') + ' ' + (p.venue||'')).toLowerCase().includes(qq));
+      if (!rows.length) { list.innerHTML = '<div class="empty">没有匹配结果</div>'; return; }
+      list.innerHTML = rows.map(p => '<div class="paper-item"><a href="' + esc(p.openreview_url) + '" target="_blank" rel="noopener">' + esc(p.title) + '</a><div class="paper-meta">' + esc(p.venue || '') + (p.year ? ' · ' + p.year : '') + ' · <span class="pos">' + esc(posLabel[p.author_position] || p.author_position) + '</span> · 引用 ' + p.citations + '</div>' + (p.abstract ? '<div style="font-size:12px;color:#334155;margin-top:4px">' + esc(p.abstract) + '</div>' : '') + '</div>').join('');
+    }
+    document.getElementById('searchInput').addEventListener('input', e => renderList(e.target.value));
+    renderList('');
+  </script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+# 单作者分析看板 - 可选配置文件
+# 复制为 author_dashboard_config.yaml 后可按需填写（不配置也可直接使用 --url 运行）
+
+# 可选：默认要抓取的 Google Scholar 个人主页 URL（命令行 --url 可覆盖）
+scholar_url: "https://scholar.google.com/citations?user=YOUR_USER_ID&hl=en"
+
+# 以下可选：不写则使用脚本内置的任务/技术/专题正则
+# task_patterns:
+#   "Vision-Language / VLM": ["\\bvlm\\b", "\\bvision[- ]language\\b"]
+# technique_patterns:
+#   "Transformer": ["\\btransformer\\b", "\\battention\\b"]
+# special_topic_patterns:
+#   "医学": ["\\bmedical\\b", "\\bclinical\\b"]
+
+# 以下可选：期刊 / 会议级别元数据（用于期刊/会议统计面板）
+# 按 venue 字符串做模糊匹配（不区分大小写），patterns 中任一子串命中即视为该 venue。
+# 示例仅演示字段结构，请根据自己学科/口径维护。
+# venue_meta:
+#   - name: "CVPR"
+#     patterns: ["cvpr"]
+#     type: "conference"     # conference / journal
+#     ccf: "A"
+#     region: "一区"          # 或 Q1/Q2 等
+#     impact_factor: 13.2
+#     sci: true
+#   - name: "IEEE TPAMI"
+#     patterns: ["tpami", "ieee transactions on pattern analysis"]
+#     type: "journal"
+#     ccf: "A"
+#     region: "一区"
+#     impact_factor: 24.3
+#     sci: true

@@ -1,0 +1,10 @@
+# 作者研究看板配置文件
+# 特定期刊列表：论文的 venue/journal 与任一项匹配（不区分大小写）即计入「特定期刊」
+target_journals:
+  - Nature
+  - Nature Cell Biology
+  - Cell
+  - Science
+
+# 可选：默认要抓取的 Google Scholar 个人主页 URL（命令行 --url 可覆盖）
+scholar_url: "https://scholar.google.com/citations?user=YOUR_USER_ID&hl=en"
